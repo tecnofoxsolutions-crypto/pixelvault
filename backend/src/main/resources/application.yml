@@ -1,0 +1,52 @@
+# Configuración de la API de PixelVault. Todos los valores sensibles se leen de variables de entorno.
+# Los valores después de ":" son SOLO para desarrollo local.
+server:
+  port: ${PORT:8080}
+  error:
+    include-stacktrace: never
+    include-message: never
+
+spring:
+  application:
+    name: pixelvault-api
+  datasource:
+    # MySQL en el puerto 3307 del PC (docker compose up -d). En producción el host es el contenedor "mysql".
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3307}/${DB_NAME:pixelvault}?${DB_PARAMS:createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Santiago}
+    username: ${DB_USER:pixelvault}
+    password: ${DB_PASSWORD:pixelvault123}
+  jpa:
+    hibernate:
+      ddl-auto: update   # crea y actualiza las tablas a partir de las entidades
+    open-in-view: false
+    show-sql: false
+  servlet:
+    multipart:
+      max-request-size: 10MB
+  # Las fotos de productos y de entregas viajan como texto base64 dentro del JSON
+  jackson:
+    default-property-inclusion: always
+
+# Swagger: activo en desarrollo. En producción SWAGGER_ENABLED=false
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:true}
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:true}
+    path: /swagger-ui.html
+    operations-sorter: method
+    display-request-duration: true
+  default-produces-media-type: application/json
+
+app:
+  jwt:
+    # Mínimo 32 caracteres. Vacío = se genera una clave al iniciar (los tokens mueren al reiniciar).
+    secret: ${JWT_SECRET:}
+    expiration-minutes: ${JWT_EXPIRATION_MINUTES:240}
+  cors:
+    # Orígenes permitidos separados por coma (en AWS: la URL exacta del bucket S3)
+    allowed-origins: ${CORS_ORIGINS:http://localhost:5173}
+  seed:
+    # Si se definen, reemplazan las contraseñas de las cuentas de prueba al crear la base por primera vez.
+    admin-password: ${ADMIN_PASSWORD:}
+    demo-password: ${DEMO_USER_PASSWORD:}
