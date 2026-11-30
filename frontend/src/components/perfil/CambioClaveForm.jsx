@@ -1,5 +1,5 @@
 // DUEÑO: Emanuel (HU-52). Cambio de contraseña: exige la contraseña actual.
-// Props: onCambiar({ claveActual, claveNueva }) → { ok, error }
+// Props: onCambiar({ claveActual, claveNueva }) → Promise<{ ok, error }>
 import { useState } from 'react'
 import AlertMessage from '../common/AlertMessage.jsx'
 import FormField from '../common/FormField.jsx'
@@ -33,12 +33,12 @@ export default function CambioClaveForm({ onCambiar }) {
     setResultado(null)
   }
 
-  function guardar(evento) {
+  async function guardar(evento) {
     evento.preventDefault()
     setIntentoGuardar(true)
     if (Object.values(errores).some(Boolean)) return
 
-    const respuesta = onCambiar({ claveActual: form.claveActual, claveNueva: form.claveNueva })
+    const respuesta = await onCambiar({ claveActual: form.claveActual, claveNueva: form.claveNueva })
     setResultado(respuesta)
     if (respuesta.ok) {
       // Se limpia el formulario para no dejar contraseñas escritas en pantalla

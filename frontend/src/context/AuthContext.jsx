@@ -1,63 +1,84 @@
 // Sesión del usuario. Uso: const { usuario, login, logout, registrar, tieneRol, esStaff } = useAuth()
+// La API valida la contraseña y devuelve un token JWT; el navegador nunca ve ni compara contraseñas.
+// El token y el usuario quedan en sessionStorage: la sesión sobrevive a una recarga y termina al cerrar la pestaña.
 import { createContext, useContext, useState } from 'react'
 import db from '../data/db.js'
+import { api, guardarToken, leerToken } from '../data/api.js'
 import { esStaff } from '../data/permisos.js'
 import { CLAVE_BORRADOR_CHECKOUT } from '../components/compra/pago.js'
 
 const AuthContext = createContext(null)
-const CLAVE_SESION = 'pixelvault_sesion'
+const CLAVE_USUARIO = 'pixelvault_usuario'
 
 function cargarSesion() {
-  const id = sessionStorage.getItem(CLAVE_SESION)
-  return id ? db.getById('usuarios', id) : null
+  if (!leerToken()) return null
+  try {
+    return JSON.parse(sessionStorage.getItem(CLAVE_USUARIO))
+  } catch {
+    return null
+  }
+}
+
+function guardarUsuario(usuario) {
+  if (usuario) sessionStorage.setItem(CLAVE_USUARIO, JSON.stringify(usuario))
+  else sessionStorage.removeItem(CLAVE_USUARIO)
+}
+
+// Al abrir la app (main.jsx): si hay un token guardado, se confirma con la API que siga vigente
+export async function restaurarSesion() {
+  if (!leerToken()) return
+  try {
+    guardarUsuario(await api.yo())
+  } catch {
+    guardarToken(null)
+    guardarUsuario(null)
+  }
 }
 
 export function AuthProvider({ children }) {
   const [usuario, setUsuario] = useState(cargarSesion)
 
-  // Inicia sesión con nombre de usuario o correo. Devuelve { ok, error }
-  function login(identificador, clave) {
-    const buscado = String(identificador ?? '').trim().toLowerCase()
-    const encontrado = db
-      .getAll('usuarios')
-      .find((u) => u.usuario?.toLowerCase() === buscado || u.correo?.toLowerCase() === buscado)
+  // Guarda el token, recarga los datos que puede ver este rol y deja la sesión iniciada
+  async function iniciarSesionCon({ token, usuario: nuevo }) {
+    guardarToken(token)
+    guardarUsuario(nuevo)
+    await db.inicializar()
+    setUsuario(nuevo)
+  }
 
-    if (!encontrado || encontrado.clave !== clave) {
-      return { ok: false, error: 'Usuario o contraseña incorrectos' }
+  // Inicia sesión con nombre de usuario o correo. Devuelve { ok, error, usuario }
+  async function login(identificador, clave) {
+    try {
+      const respuesta = await api.login(String(identificador ?? '').trim(), clave)
+      await iniciarSesionCon(respuesta)
+      const u = respuesta.usuario
+      db.registrarMovimiento('Sesión', 'Inicio de sesión', `${u.nombre} ${u.apellidos} (${u.rol})`)
+      return { ok: true, usuario: u }
+    } catch (error) {
+      return { ok: false, error: error.message }
     }
-    if (!encontrado.activo) {
-      return { ok: false, error: 'Tu cuenta está desactivada' }
-    }
-    sessionStorage.setItem(CLAVE_SESION, encontrado.id)
-    db.registrarMovimiento('Sesión', 'Inicio de sesión', `${encontrado.nombre} ${encontrado.apellidos} (${encontrado.rol})`)
-    setUsuario(encontrado)
-    return { ok: true, usuario: encontrado }
   }
 
   function logout() {
     if (usuario) db.registrarMovimiento('Sesión', 'Cierre de sesión', `${usuario.nombre} ${usuario.apellidos} (${usuario.rol})`)
-    sessionStorage.removeItem(CLAVE_SESION)
+    guardarToken(null)
+    guardarUsuario(null)
     // El borrador del checkout tiene datos personales: no debe verlo el siguiente usuario del navegador (CF-08)
     sessionStorage.removeItem(CLAVE_BORRADOR_CHECKOUT)
     setUsuario(null)
+    // Sin sesión solo quedan los datos públicos (catálogo y blog)
+    db.inicializar().catch(() => {})
   }
 
-  // Crea un Cliente y deja la sesión iniciada. Las validaciones de formulario van en la página Registro.
-  function registrar(datos) {
-    const correo = String(datos.correo ?? '').trim().toLowerCase()
-    const existe = db.getAll('usuarios').some((u) => u.correo?.toLowerCase() === correo)
-    if (existe) return { ok: false, error: 'Este correo ya tiene una cuenta' }
-
-    const nuevo = db.create('usuarios', {
-      ...datos,
-      correo,
-      usuario: datos.usuario || correo,
-      rol: 'Cliente',
-      activo: true,
-    })
-    sessionStorage.setItem(CLAVE_SESION, nuevo.id)
-    setUsuario(nuevo)
-    return { ok: true, usuario: nuevo }
+  // Crea un Cliente en la API y deja la sesión iniciada. Las validaciones de formulario van en la página Registro.
+  async function registrar(datos) {
+    try {
+      const respuesta = await api.registro(datos)
+      await iniciarSesionCon(respuesta)
+      return { ok: true, usuario: respuesta.usuario }
+    } catch (error) {
+      return { ok: false, error: error.message }
+    }
   }
 
   // tieneRol('Administrador') o tieneRol(['Administrador', 'Operador'])
@@ -67,9 +88,11 @@ export function AuthProvider({ children }) {
     return lista.includes(usuario.rol)
   }
 
-  // Volver a leer el usuario desde db.js (por ejemplo después de editar el perfil)
-  function refrescarUsuario() {
-    setUsuario(cargarSesion())
+  // Actualiza el usuario de la sesión (por ejemplo después de editar el perfil)
+  function refrescarUsuario(actualizado) {
+    if (!actualizado) return
+    guardarUsuario(actualizado)
+    setUsuario(actualizado)
   }
 
   const valor = { usuario, login, logout, registrar, tieneRol, refrescarUsuario, esStaff: esStaff(usuario) }

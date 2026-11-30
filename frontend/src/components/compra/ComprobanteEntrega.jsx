@@ -2,14 +2,13 @@
 // - En camino o asignada: muestra quién la lleva.
 // - Entregada: foto del paquete, comentario del repartidor, quién y cuándo la entregó.
 // Las órdenes de retiro en tienda no muestran nada.
-import db from '../../data/db.js'
 import { formatearFecha } from './ordenes.js'
 
 export default function ComprobanteEntrega({ orden }) {
   if (orden.tipoEntrega !== 'despacho' || !orden.repartidorId) return null
 
-  const repartidor = db.getById('usuarios', orden.repartidorId)
-  const nombreRepartidor = repartidor ? `${repartidor.nombre} ${repartidor.apellidos}` : 'nuestro repartidor'
+  // La API guarda el nombre del repartidor en la orden: el cliente no tiene acceso a la lista de usuarios
+  const nombreRepartidor = orden.repartidorNombre || 'nuestro repartidor'
 
   if (orden.estado !== 'Entregada') {
     return (

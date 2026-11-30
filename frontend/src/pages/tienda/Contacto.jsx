@@ -41,11 +41,15 @@ export default function Contacto() {
   // Pregunta frecuente abierta (null = todas cerradas)
   const [abierta, setAbierta] = useState(0)
 
-  function guardar(datos) {
-    const nuevo = db.create('contactos', { ...datos, fecha: new Date().toISOString(), estado: 'Pendiente' })
-    const numero = formatoTicket(nuevo.id)
-    db.update('contactos', nuevo.id, { ticket: numero })
-    setTicket(numero)
+  // La API guarda el mensaje y asigna el ticket PVT-000001. Devuelve { ok, error } para que el formulario lo muestre.
+  async function guardar(datos) {
+    try {
+      const nuevo = await db.crearEnServidor('contactos', datos)
+      setTicket(nuevo.ticket ?? formatoTicket(nuevo.id))
+      return { ok: true }
+    } catch (error) {
+      return { ok: false, error: error.message }
+    }
   }
 
   return (

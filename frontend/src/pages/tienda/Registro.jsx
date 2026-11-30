@@ -70,14 +70,14 @@ export default function Registro() {
     setTocados((actual) => ({ ...actual, [name]: true }))
   }
 
-  function manejarEnvio(evento) {
+  async function manejarEnvio(evento) {
     evento.preventDefault()
     setIntentoEnviar(true)
     const hayErrores = Object.values(errores).some(Boolean)
     if (hayErrores) return
 
     const { confirmacion, ...datos } = form
-    const resultado = registrar({
+    const resultado = await registrar({
       ...datos,
       nombre: datos.nombre.trim(),
       apellidos: datos.apellidos.trim(),

@@ -29,7 +29,7 @@ export default function BoletaDetalle() {
     )
   }
 
-  const repartidor = orden.repartidorId ? db.getById('usuarios', orden.repartidorId) : null
+  const repartidor = orden.repartidorNombre ? { nombre: orden.repartidorNombre, apellidos: '' } : null
 
   // db.js no avisa a React: se guarda la orden actualizada en el estado para volver a dibujar
   function alCambiar(actualizada, mensaje) {

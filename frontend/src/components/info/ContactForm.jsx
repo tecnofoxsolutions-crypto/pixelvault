@@ -29,13 +29,21 @@ export default function ContactForm({ onEnviar }) {
     setTocados({ ...tocados, [name]: true })
   }
 
-  function enviar(e) {
+  // Error que devolvió la API al enviar (por ejemplo, sin conexión)
+  const [errorEnvio, setErrorEnvio] = useState('')
+
+  async function enviar(e) {
     e.preventDefault()
     if (hayErrores) {
       setTocados({ nombre: true, correo: true, asunto: true, mensaje: true })
       return
     }
-    onEnviar({ ...datos, nombre: datos.nombre.trim(), correo: datos.correo.trim(), mensaje: datos.mensaje.trim() })
+    const resultado = await onEnviar({ ...datos, nombre: datos.nombre.trim(), correo: datos.correo.trim(), mensaje: datos.mensaje.trim() })
+    if (resultado && !resultado.ok) {
+      setErrorEnvio(resultado.error)
+      return
+    }
+    setErrorEnvio('')
     setDatos(VACIO)
     setTocados({})
   }
@@ -44,6 +52,7 @@ export default function ContactForm({ onEnviar }) {
 
   return (
     <form onSubmit={enviar} noValidate>
+      {errorEnvio && <div className="alert alert-danger py-2">{errorEnvio}</div>}
       <FormField id="nombre" label="Nombre" value={datos.nombre} onChange={cambiar} error={error('nombre')} requerido />
       <FormField id="correo" label="Correo" type="email" value={datos.correo} onChange={cambiar} error={error('correo')} requerido />
       <SelectField id="asunto" label="Asunto" value={datos.asunto} onChange={cambiar} opciones={ASUNTOS} error={error('asunto')} requerido />

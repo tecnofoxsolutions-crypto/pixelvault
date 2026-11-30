@@ -1,5 +1,5 @@
 // DUEÑO: Emanuel (HU-52). Formulario de datos personales del usuario en sesión.
-// Props: usuario (datos actuales), onGuardar(datos) → { ok, error }
+// Props: usuario (datos actuales), onGuardar(datos) → Promise<{ ok, error }>
 import { useState } from 'react'
 import regiones from '../../data/regiones.js'
 import AlertMessage from '../common/AlertMessage.jsx'
@@ -41,11 +41,11 @@ export default function PerfilForm({ usuario, onGuardar }) {
     setResultado(null)
   }
 
-  function guardar(evento) {
+  async function guardar(evento) {
     evento.preventDefault()
     setIntentoGuardar(true)
     if (Object.values(errores).some(Boolean)) return
-    setResultado(onGuardar(form))
+    setResultado(await onGuardar(form))
   }
 
   // Los errores se muestran después del primer intento de guardar

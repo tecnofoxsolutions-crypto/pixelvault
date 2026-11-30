@@ -100,6 +100,8 @@ export default function Checkout() {
   const [intentoPagar, setIntentoPagar] = useState(false)
   const [simularRechazo, setSimularRechazo] = useState(false)
   const [aviso, setAviso] = useState(null)
+  // Mientras la API procesa la compra se bloquea el botón para no pagar dos veces
+  const [procesando, setProcesando] = useState(false)
 
   // Guardar el borrador cada vez que cambia el formulario (no si el carrito está vacío: esa visita no escribió nada)
   useEffect(() => {
@@ -135,8 +137,9 @@ export default function Checkout() {
     setTocados((actual) => ({ ...actual, [campo]: true }))
   }
 
-  function pagar(evento) {
+  async function pagar(evento) {
     evento.preventDefault()
+    if (procesando) return
     setIntentoPagar(true)
     if (hayErrores) {
       setAviso({ tipo: 'danger', mensaje: 'Revisa los campos marcados en rojo antes de pagar.' })
@@ -149,7 +152,8 @@ export default function Checkout() {
     // Sin sesión: primero se crea la cuenta (queda con la sesión iniciada) y la orden se asocia a ella
     let comprador = usuario
     if (!comprador) {
-      const cuenta = registrar({
+      setProcesando(true)
+      const cuenta = await registrar({
         nombre: form.nombre.trim(),
         apellidos: form.apellidos.trim(),
         correo: form.correo,
@@ -160,13 +164,16 @@ export default function Checkout() {
         direccion: form.calle.trim(),
       })
       if (!cuenta.ok) {
+        setProcesando(false)
         setAviso({ tipo: 'danger', mensaje: cuenta.error })
         return
       }
       comprador = cuenta.usuario
     }
 
-    const resultado = procesarPago({ form, items, usuario: comprador, simularRechazo })
+    setProcesando(true)
+    const resultado = await procesarPago({ form, items, usuario: comprador, simularRechazo })
+    setProcesando(false)
     if (!resultado.ok) {
       // Rechazado: el carrito y el borrador se mantienen para poder reintentar
       navigate('/compra/error', { state: { motivo: resultado.motivo, detalle: resultado.detalle } })
@@ -223,8 +230,8 @@ export default function Checkout() {
               </div>
 
               <div className="d-grid gap-2">
-                <button type="submit" className="btn btn-primary btn-arcade py-2">
-                  {usuario ? 'Pagar ahora' : 'Crear cuenta y pagar'}
+                <button type="submit" className="btn btn-primary btn-arcade py-2" disabled={procesando}>
+                  {procesando ? 'Procesando…' : usuario ? 'Pagar ahora' : 'Crear cuenta y pagar'}
                 </button>
                 <Link to="/carrito" className="btn btn-link text-secondary">
                   Volver al carrito

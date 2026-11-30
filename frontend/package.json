@@ -1,12 +1,10 @@
 {
-  "name": "pixelvault-react",
+  "name": "pixelvault-frontend",
   "private": true,
   "version": "0.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "api": "json-server --watch db.json --port 3001",
-    "db:reset": "node scripts/generar-db.mjs",
     "build": "vite build",
     "preview": "vite preview"
   },
@@ -18,7 +16,6 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "4.3.4",
-    "json-server": "0.17.4",
     "vite": "5.4.11"
   }
 }

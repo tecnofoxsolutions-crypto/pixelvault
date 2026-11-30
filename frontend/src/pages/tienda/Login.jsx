@@ -20,14 +20,14 @@ export default function Login() {
   // Página a la que el usuario intentaba entrar antes de que lo mandaran al login
   const destino = location.state?.desde
 
-  function manejarEnvio(evento) {
+  async function manejarEnvio(evento) {
     evento.preventDefault()
     if (!identificador.trim() || !clave) {
       setError('Ingresa tu usuario o correo y tu contraseña')
       return
     }
 
-    const resultado = login(identificador, clave)
+    const resultado = await login(identificador, clave)
     if (!resultado.ok) {
       setError(resultado.error)
       return
