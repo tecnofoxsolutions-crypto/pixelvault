@@ -16,7 +16,7 @@ export default function CuentasDemo({ cuentas, onSeleccionar }) {
           <span className="badge text-bg-warning text-dark font-arcade" style={{ fontSize: '0.6rem' }}>MODO DEMO</span>
           <span className="small fw-bold text-light">Cuentas de prueba</span>
         </div>
-        <small className="text-info">Clic para autocompletar</small>
+        <small className="text-info">Clic para elegir el usuario</small>
       </div>
 
       <div className="row g-2">
@@ -34,7 +34,6 @@ export default function CuentasDemo({ cuentas, onSeleccionar }) {
                   {insigniaPorRol[cuenta.rol]?.texto ?? cuenta.rol}
                 </span>
               </span>
-              <span className="d-block text-secondary font-mono" style={{ fontSize: '0.7rem' }}>clave: {cuenta.clave}</span>
             </button>
           </div>
         ))}

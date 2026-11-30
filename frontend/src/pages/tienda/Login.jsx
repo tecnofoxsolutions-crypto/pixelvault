@@ -43,7 +43,8 @@ export default function Login() {
 
   function usarCuentaDemo(cuenta) {
     setIdentificador(cuenta.usuario)
-    setClave(cuenta.clave)
+    setClave('')
+    document.getElementById('clave')?.focus()
     setError('')
   }
 
