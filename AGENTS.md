@@ -1,4 +1,10 @@
-# Guía para agentes y desarrolladores — PixelVault React
+# Guía para agentes y desarrolladores — PixelVault
+
+> ## 🎓 EXAMEN (ET) — LEER PRIMERO [`README.md`](README.md)
+> El repositorio ahora tiene **dos carpetas**: `frontend/` (el React de la Evaluación 2) y `backend/` (API Spring Boot + MySQL + JWT).
+> - Cómo correr todo en el PC: README. Despliegue en AWS (S3 + EC2): [`docs/DESPLIEGUE-AWS.md`](docs/DESPLIEGUE-AWS.md).
+> - json-server ya no se usa: `frontend/src/data/db.js` mantiene la misma interfaz para las páginas, pero habla con la API real.
+> - Las rutas de abajo (`src/...`) ahora están dentro de `frontend/`. El resto de esta guía describe la Evaluación 2.
 
 > ## ⚠️ ETAPA FINAL — LEER PRIMERO [`docs/CAMBIOS-FINALES.md`](docs/CAMBIOS-FINALES.md)
 > Todas las páginas están terminadas. **Jim arma la versión final** y aplica los cambios CF-01 a CF-21 en cualquier archivo, incluidos los de Emanuel y Maximiliano.
