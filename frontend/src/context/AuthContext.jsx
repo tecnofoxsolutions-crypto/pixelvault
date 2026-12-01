@@ -59,8 +59,10 @@ export function AuthProvider({ children }) {
     }
   }
 
-  function logout() {
+  async function logout() {
     if (usuario) db.registrarMovimiento('Sesión', 'Cierre de sesión', `${usuario.nombre} ${usuario.apellidos} (${usuario.rol})`)
+    // Los cambios pendientes (incluido este movimiento) se envían con el token: se borra cuando ya llegaron
+    await db.sincronizado()
     guardarToken(null)
     guardarUsuario(null)
     // El borrador del checkout tiene datos personales: no debe verlo el siguiente usuario del navegador (CF-08)
